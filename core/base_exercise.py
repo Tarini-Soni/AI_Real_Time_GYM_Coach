@@ -32,6 +32,10 @@ class BaseExercise(ABC):
     def get_point(self, landmarks, idx):
         p = landmarks[idx]
         return (p.x, p.y)
+
+    def get_visibility(self, landmarks, idx):
+        v = getattr(landmarks[idx], "visibility", None)
+        return 1.0 if v is None else v
     
 
 

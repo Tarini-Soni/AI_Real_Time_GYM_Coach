@@ -1,7 +1,7 @@
 EXERCISE_OPTIONS = [
     "Squats",
     "Push-ups",
-    "Biceps curls (Dumbbell)",
+    "Biceps Curls (Dumbbell)",
     "Shoulder Press",
     "Lunges"
 ]

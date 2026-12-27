@@ -10,7 +10,7 @@ def initial_session_defaults():
         "current_set_reps" : 0,
         "workout_completed" : False,
         "last_notified_set_completed" : 0,
-        "last_notified_workut_completed" : False,
+        "last_notified_workout_complete" : False,
         "last_saved_sets_completed" : 0,
         "set_cycle_started_at": 0.0,
         "last_exercise_type" :  "Squats",

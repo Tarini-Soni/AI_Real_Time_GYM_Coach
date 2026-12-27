@@ -1,8 +1,24 @@
 import sqlite3
+import tempfile
+import threading
 import streamlit as st
 from pathlib import Path
 
-_DB_PATH = str(Path(__file__).parent.parent.parent / "data.db")
+_DB_LOCK = threading.Lock()
+_DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data.db"
+
+
+def _resolve_db_path() -> str:
+    try:
+        _DEFAULT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(_DEFAULT_DB_PATH, "ab"):
+            pass
+        return str(_DEFAULT_DB_PATH)
+    except OSError:
+        return str(Path(tempfile.gettempdir()) / "ai_gym_coach_data.db")
+
+
+_DB_PATH = _resolve_db_path()
 
 
 @st.cache_resource
@@ -28,7 +44,7 @@ def _fix_created_at(conn, table):
 def init_db() -> None:
     conn = _get_connection()
 
-    with conn:
+    with _DB_LOCK, conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -67,7 +83,7 @@ def get_user(username: str) -> sqlite3.Row:
 def create_user(username: str) -> sqlite3.Row:
     conn = _get_connection()
 
-    with conn:
+    with _DB_LOCK, conn:
         conn.execute(
             "INSERT INTO users (username, created_at) VALUES (?, CURRENT_TIMESTAMP)",
             (username,),
@@ -89,7 +105,7 @@ def add_exercise(user_id, exercise_name, reps, sets, time):
     """Always saves a NEW history row. Rows are never merged."""
     conn = _get_connection()
 
-    with conn:
+    with _DB_LOCK, conn:
         conn.execute("""
             INSERT INTO exercises (user_id, exercise_name, sets, reps, time, created_at)
             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)

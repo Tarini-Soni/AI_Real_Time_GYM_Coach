@@ -1,7 +1,9 @@
-import streamlit as st
 import os
 import time
+from pathlib import Path
 import pandas as pd
+import streamlit as st
+from dotenv import load_dotenv
 from services.auth.login_wall import render_login_page
 from services.state.session_defaults import initial_session_defaults
 from services.config.workout_config import EXERCISE_OPTIONS
@@ -96,8 +98,10 @@ def main():
         layout="centered"
     )
 
-    load_css(os.path.join(os.getcwd(), "static", "style.css"))
-    inject_local_font(os.path.join(os.getcwd(), "static", "AdobeClean.otf"), "AdobeClean")
+    BASE_DIR = Path(__file__).resolve().parent
+    load_dotenv(BASE_DIR / ".env")
+    load_css(str(BASE_DIR / "static" / "style.css"))
+    inject_local_font(str(BASE_DIR / "static" / "AdobeClean.otf"), "AdobeClean")
 
     init_db()
 
@@ -110,13 +114,19 @@ def main():
         try:
             api_key = os.environ.get("GROQ_API_KEY", "")
 
-            if not api_key and hasattr(st, "secrets") and "GROQ_API_KEY" in st.secrets:
-                api_key = st.secrets["GROQ_API_KEY"]
-            
-            groq_client = Groq(api_key=api_key)
-            llm_coach = LLMCoach(groq_client)
-            tts = TextToSpeech()
-            st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
+            if not api_key:
+                try:
+                    api_key = st.secrets.get("GROQ_API_KEY", "")
+                except Exception:
+                    api_key = ""
+
+            if api_key:
+                groq_client = Groq(api_key=api_key)
+                llm_coach = LLMCoach(groq_client)
+                tts = TextToSpeech()
+                st.session_state.voice_pipeline = VoicePipeline(llm_coach, tts)
+            else:
+                st.session_state.voice_pipeline = None
         except Exception as e:
             st.session_state.voice_pipeline = None
 
@@ -150,6 +160,7 @@ def main():
                 st.session_state["reps_per_set"] = st.session_state.get("plan_reps")
                 st.session_state["set_cycle_started_at"] = time.time()
                 st.session_state["last_saved_sets_completed"] = 0
+                st.session_state["last_notified_workout_complete"] = False
                 st.session_state["reps"] = 0
                 st.session_state["sets_completed"] = 0
                 st.session_state["current_set_reps"] = 0
@@ -249,17 +260,12 @@ def main():
             render_sidebar_metrics()
 
         playing = context.state.playing
-
-    st.markdown("#### Workout History")
-
-
+        inject_webrtc_styles()
 
     # The rerun must be the LAST thing, because st.rerun() stops the script.
     if playing:
         time.sleep(0.25)
         st.rerun()
-
-        inject_webrtc_styles()
 
     st.divider()
 
@@ -286,7 +292,7 @@ def main():
         df = pd.DataFrame(arr)
 
         if not df.empty:
-            df["Date"] = pd.to_datetime(df["Date"]).dt.date
+            df["Date"] = pd.to_datetime(df["Date"], format="mixed", errors="coerce").dt.date
             agg_df = df.groupby(["Exercise", "Date"]).agg({
                 "Reps": 'sum',
                 "Sets": "sum",

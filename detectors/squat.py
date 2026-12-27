@@ -36,8 +36,8 @@ class SquatDetector(BaseExercise):
         )
 
         # Use whichever side of the body the camera sees better
-        left_vis = landmarks[self.LEFT_KNEE].visibility
-        right_vis = landmarks[self.RIGHT_KNEE].visibility
+        left_vis = self.get_visibility(landmarks, self.LEFT_KNEE)
+        right_vis = self.get_visibility(landmarks, self.RIGHT_KNEE)
 
         if left_vis >= right_vis:
             knee_angle = left_knee_angle
@@ -57,9 +57,9 @@ class SquatDetector(BaseExercise):
         )
 
         key_landmark_visible = (
-            landmarks[hip_idx].visibility >= self.MIN_VISIBILITY
-            and landmarks[knee_idx].visibility >= self.MIN_VISIBILITY
-            and landmarks[ankle_idx].visibility >= self.MIN_VISIBILITY
+            self.get_visibility(landmarks, hip_idx) >= self.MIN_VISIBILITY
+            and self.get_visibility(landmarks, knee_idx) >= self.MIN_VISIBILITY
+            and self.get_visibility(landmarks, ankle_idx) >= self.MIN_VISIBILITY
         )
 
         depth_status = "N/A"
